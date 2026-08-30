@@ -63,8 +63,13 @@ struct ExportControlReachabilityTests {
         }
     }
 
-    /// **Exactly one owner of the window's toolbar.** Two would put two Export buttons on screen while a
-    /// comparison is open, which is how a "restore the control" fix quietly becomes a duplicate.
+    /// **Exactly one Export button, and the toolbar owners are the two that should own one.**
+    ///
+    /// The hotfix asserted that exactly one file attached a toolbar, because at the time only the export
+    /// needed one and a second attachment could only have been a duplicated export. R9 gave the window's
+    /// own actions — Choose, Compare, Close — a toolbar too, so the file count is no longer the property:
+    /// **the number of Export buttons is.** That is asserted directly now, which is stronger than
+    /// counting attachments, and the two attaching files are named so a third has to justify itself.
     @Test("exactly one production toolbar attaches the export")
     func exactlyOneToolbarOwner() throws {
         let feature = URL(fileURLWithPath: #filePath)
@@ -82,7 +87,20 @@ struct ExportControlReachabilityTests {
                 if trimmed.contains(".toolbar") { owners.append(file.lastPathComponent) }
             }
         }
-        #expect(owners == ["ReportExportToolbar.swift"], "the toolbar is attached by \(owners)")
+        #expect(Set(owners) == ["ReportExportToolbar.swift", "RootView.swift"],
+                "the toolbar is attached by \(owners)")
+
+        // The property those attachments exist to protect: one export action, in one place.
+        var exportButtons = 0
+        for file in files {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for line in text.components(separatedBy: .newlines) {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                guard !trimmed.hasPrefix("//"), !trimmed.hasPrefix("///") else { continue }
+                if trimmed.contains("Button(\"Export JSON…\")") { exportButtons += 1 }
+            }
+        }
+        #expect(exportButtons == 1, "the export is offered by \(exportButtons) buttons")
     }
 
     /// **No section carries an export of its own.** The hotfix took it out of the report page; R8 then

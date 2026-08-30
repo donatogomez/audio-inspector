@@ -47,9 +47,28 @@ public struct ReportExportToolbar: ViewModifier {
     }
 
     public func body(content: Content) -> some View {
-        content.toolbar {
-            ToolbarItem(placement: .primaryAction) { action }
-        }
+        content
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) { action }
+            }
+            // **The menu's export is this one.** It publishes what it can do rather than handing the
+            // export's ownership to the Scene: the model, the phase and the injected action all stay
+            // here, and the menu item calls the same closure the button calls. While an export is in
+            // flight it publishes `nil`, so the menu is disabled for exactly the reason the button is.
+            .focusedSceneValue(\.exportReport, model.phase == .exporting ? nil : run)
+    }
+
+    /// One export, started the same way from the toolbar and from the menu.
+    private var run: @MainActor @Sendable () -> Void {
+        let model = model
+        let report = report
+        let measurements = ExportableMeasurements.measurements(
+            signalLevelMetrics: signalLevelMetrics,
+            truePeak: truePeak,
+            loudness: loudness,
+            programmeBandwidth: programmeBandwidth
+        )
+        return { Task { await model.export(report, measurements: measurements) } }
     }
 
     /// The transient phase sits beside the action rather than occupying a permanent row of any section —
@@ -67,20 +86,8 @@ public struct ReportExportToolbar: ViewModifier {
                 Text(message).font(.callout).foregroundStyle(.red)
             }
 
-            Button("Export JSON…") {
-                Task {
-                    await model.export(
-                        report,
-                        measurements: ExportableMeasurements.measurements(
-                            signalLevelMetrics: signalLevelMetrics,
-                            truePeak: truePeak,
-                            loudness: loudness,
-                            programmeBandwidth: programmeBandwidth
-                        )
-                    )
-                }
-            }
-            .disabled(model.phase == .exporting)
+            Button("Export JSON…") { run() }
+                .disabled(model.phase == .exporting)
         }
     }
 }
@@ -106,5 +113,23 @@ public extension View {
             programmeBandwidth: programmeBandwidth,
             export: export
         ))
+    }
+}
+
+/// **The export's own focused value, declared where the export lives.**
+///
+/// It is published by the modifier that owns the export model and read by the menu bar in the
+/// composition root — which is the direction the module graph runs. Declaring it beside the menu instead
+/// would have put a key for something `FeatureAnalysis` owns in a module `FeatureAnalysis` cannot see.
+///
+/// `nil` while an export is in flight, so the menu item is disabled for exactly the reason the button is.
+public struct ReportExportActionKey: FocusedValueKey {
+    public typealias Value = @MainActor @Sendable () -> Void
+}
+
+public extension FocusedValues {
+    var exportReport: (@MainActor @Sendable () -> Void)? {
+        get { self[ReportExportActionKey.self] }
+        set { self[ReportExportActionKey.self] = newValue }
     }
 }

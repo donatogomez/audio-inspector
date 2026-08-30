@@ -55,6 +55,10 @@ enum WorkspaceCopy {
     /// The way back out of one. It says what it does to the surface, and nothing about the two files.
     static let closeComparison = "Close comparison"
 
+    /// The export's own words, named here beside the other three so the menu and the toolbar cannot
+    /// drift apart. The button itself still lives with the model that performs it.
+    static let exportReport = "Export JSON…"
+
     /// **Every string this shell can render**, collected once so the sweep covers the surface rather
     /// than the repository. A section added to `WorkspaceSection` joins it automatically.
     static var everyRenderableString: [String] {
