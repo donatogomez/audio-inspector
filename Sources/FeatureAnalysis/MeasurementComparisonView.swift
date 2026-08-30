@@ -18,15 +18,10 @@ struct MeasurementComparisonSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(MeasurementComparisonCopy.title).font(.subheadline)
-                Text(MeasurementComparisonCopy.subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .accessibilityElement(children: .combine)
-
+            // **No heading of its own.** It renders inside the Measurements section, and a section that
+            // repeats its own name inside itself reads as two surfaces rather than one. The sentence
+            // that used to sit under that heading is not lost — it frames the section from above, where
+            // a section's framing belongs, because it is a refusal rather than decoration.
             if let comparison {
                 table(comparison)
             } else {
@@ -43,15 +38,15 @@ struct MeasurementComparisonSection: View {
     /// is not the technical table: giving those eight rows a column they can never use would invite
     /// someone to fill it, which is exactly what task 6.3 forbids.
     private func table(_ comparison: MeasurementComparison) -> some View {
-        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
+        // **Rows align on their first baseline.** A measurement with a per-channel breakdown is three
+        // lines tall and one without is one; aligned to the leading edge, the shorter row's cells floated
+        // to the taller one's top and the values stopped forming a line the eye could run down.
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 8) {
             GridRow {
                 Text(MeasurementComparisonCopy.measurementColumn).gridColumnAlignment(.leading)
                 Text(MeasurementComparisonCopy.firstFile)
                 Text(MeasurementComparisonCopy.secondFile)
                 Text(MeasurementComparisonCopy.outcomeColumn)
-                // The difference column carries no heading: it belongs to one row, and a heading over
-                // four empty cells would read as four missing values.
-                Color.clear.frame(width: 0, height: 0)
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -62,7 +57,7 @@ struct MeasurementComparisonSection: View {
                     Text(block.title)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .gridCellColumns(5)
+                        .gridCellColumns(4)
                 }
                 .accessibilityHidden(true) // each row below names its own measurement
 
@@ -71,14 +66,23 @@ struct MeasurementComparisonSection: View {
                         Text(row.name).font(.callout)
                         side(row.first)
                         side(row.second)
-                        Text(row.outcome.text)
-                            .font(.callout)
-                            .foregroundStyle(row.outcome.isSecondary ? .secondary : .primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        // **The sign changes nothing but the character.** No colour, no badge, no icon,
-                        // no weight — a difference of +3.4 LU and one of −3.4 LU are rendered by the
-                        // same expression in the same style (task 6.6).
-                        Text(row.difference ?? "").font(.callout)
+                        // **The outcome and the difference are one cell**, because they are one
+                        // statement about one row. They used to be two columns, and the fifth stayed
+                        // empty on every row but loudness — so on a wide window the one difference the
+                        // domain publishes landed hundreds of points from the values it belongs to. The
+                        // column is gone rather than padded.
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(row.outcome.text)
+                                .font(.callout)
+                                .foregroundStyle(row.outcome.isSecondary ? .secondary : .primary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            // **The sign changes nothing but the character.** No colour, no badge, no
+                            // icon, no weight — a difference of +3.4 LU and one of −3.4 LU are rendered
+                            // by the same expression in the same style (task 6.6).
+                            if let difference = row.difference {
+                                Text(difference).font(.callout)
+                            }
+                        }
                     }
                     // One element per row, so a reader hears a coherent sentence rather than five
                     // fragments and never has to correlate columns by position.
@@ -94,7 +98,7 @@ struct MeasurementComparisonSection: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
-                                .gridCellColumns(5)
+                                .gridCellColumns(4)
                         }
                         .accessibilityHidden(true)
                     }
@@ -106,7 +110,7 @@ struct MeasurementComparisonSection: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
-                            .gridCellColumns(5)
+                            .gridCellColumns(4)
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(block.title). \(note)")

@@ -7,7 +7,11 @@ import SwiftUI
 /// A titled block of the report. Replaces `Form` + `.formStyle(.grouped)`, whose grouped-inset look is
 /// the idiom of a Preferences pane rather than of a document being examined.
 struct ReportSection<Content: View>: View {
-    private let title: String
+    /// `nil` for content whose heading is already the section it sits in — a comparison inside the
+    /// section it compares, for instance. **The card is the point**: without it that content reads as a
+    /// differently-shaped surface embedded in the workspace rather than as part of it, which is exactly
+    /// how the two modes came to look unalike.
+    private let title: String?
     private let content: Content
 
     init(_ title: String, @ViewBuilder content: () -> Content) {
@@ -15,11 +19,19 @@ struct ReportSection<Content: View>: View {
         self.content = content()
     }
 
+    /// The same card, with no heading of its own.
+    init(@ViewBuilder content: () -> Content) {
+        title = nil
+        self.content = content()
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+            if let title {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
             VStack(alignment: .leading, spacing: 10) {
                 content
             }

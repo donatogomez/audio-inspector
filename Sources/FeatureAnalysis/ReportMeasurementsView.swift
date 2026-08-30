@@ -65,6 +65,12 @@ public struct ReportMeasurementsView: View {
         )
     }
 
+    /// Whether this section is presenting two files. It changes the measure and nothing else.
+    private var isComparing: Bool {
+        if case .ready = comparison { return true }
+        return false
+    }
+
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
@@ -77,9 +83,19 @@ public struct ReportMeasurementsView: View {
                     secondFileState
                 }
             }
-            // A reading measure rather than the window's width, exactly as Details takes it: a wider
-            // window gets more space around the section, not longer lines.
-            .frame(maxWidth: 640, alignment: .leading)
+            // **A reading measure for one file, the window's width for two.**
+            //
+            // 640 pt is right for a column of short values beside their names: a wider window should give
+            // that column more space around it, not longer lines. It is wrong for a comparison, which
+            // carries both files' values *and* the sentence saying what comparing them established —
+            // *"Not comparable — the two were measured by different methods, so the numbers are not on
+            // the same scale"*. Capping that at a reading measure is what pushed the outcome column away
+            // from the values it belongs to; the composition was never the problem. Details drew this
+            // line in R8 and this section had not followed it.
+            //
+            // **This is a distinction about content, not a breakpoint.** At the 720 pt minimum the table
+            // already fits; the section that was cramped was cramped at 1440.
+            .frame(maxWidth: isComparing ? .infinity : 640, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
             .padding(24)
         }
@@ -107,7 +123,22 @@ public struct ReportMeasurementsView: View {
     /// Its own heading repeats this section's name, which is a wording overlap R9 owns; a drifting
     /// duplicate would not have been.
     private func comparedMeasurements(_ measurements: MeasurementComparison?) -> some View {
-        MeasurementComparisonSection(comparison: measurements)
+        VStack(alignment: .leading, spacing: 8) {
+            // **The refusal, framing the section from above.** It used to sit under a second
+            // *"Measurements"* heading inside this one; the heading is gone and the sentence is not,
+            // because it is what stops a table of outcomes reading as a verdict about the two files.
+            Text(MeasurementComparisonCopy.subtitle)
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            // **The same card the rest of the workspace uses**, and no heading inside it: the section it
+            // sits in is already called Measurements. One card rather than one per group, because the
+            // single grid is what keeps every measurement's columns aligned.
+            ReportSection {
+                MeasurementComparisonSection(comparison: measurements)
+            }
+        }
     }
 
     /// What is happening to the second file, beneath this file's own measurements — which are untouched,
