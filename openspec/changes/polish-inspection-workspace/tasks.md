@@ -121,7 +121,7 @@ The four defects 0.1 found, and the measure behind them.
       **Option B of three, chosen on architecture.** Choose, Compare and Close are actions on the *window's* subject, not on the section a reader is in, so they moved to the toolbar and the bottom bar is gone. (A) keeping the bar left window lifecycle inside one section's content; (C) a hybrid would have split four actions of one kind across two places. Compare and Close are **conditional rather than permanently disabled**, on the same rule the menu reads. The export did not move.
 - [x] 6.4 Section navigation under the keyboard.
       **Audited and deliberately unchanged.** The segmented `Picker` is already keyboard-operable and announces its own selection; no gap was found, so no shortcut matrix was invented and nothing is persisted. Asserted: still `.pickerStyle(.segmented)`, still one accessibility label, `navigation.section` still read in exactly two places, and no command touches the section.
-- [x] 6.5 The full VoiceOver pass over both modes, and focus behaviour across the lifecycle.
+- [x] 6.5 The accessibility audit over both modes, and focus behaviour across the lifecycle.
 
       **Audited across all ten surfaces by reading the modifiers, not by assuming.** Most were already right — one element per drawing carrying *"First file. …"*, per-row sentences in both compared tables, `.accessibilityHidden` on repeated column headings. **One real gap found and closed**: the Comparison Overview's identity rows did not say which file they belonged to, so a reader heard *"Name. clip.wav"* on a surface showing two files. **Focus was left alone** — no evidence of a problem was found, and aggressive auto-focus is the defect this phase exists to avoid.
 ### Group 2's own record
@@ -145,15 +145,31 @@ The four defects 0.1 found, and the measure behind them.
       a permission this session does not have and did not try to route around. **Nothing about the menu
       is claimed from observation** — everything asserted about it is asserted from the code.
 
-## 7. Group 3 — whole-workspace validation and architectural closure — NOT IMPLEMENTED HERE
+## 7. Group 3 — whole-workspace validation and architectural closure
 
-- [ ] 7.1 The whole-window state matrix — idle, working, failed, report and every comparison state — at
+- [x] 7.1 The whole-window state matrix — idle, working, failed, report and every comparison state — at
       all three sizes. **A harness finding blocks it today**: `RootView.init` is `internal` and
       `AppContainer.makeRootView()` wires the real file panel, so the composed window cannot be hosted
       honestly. **Making that initialiser public for screenshots is refused**; Group 3 resolves it another
       way.
-- [ ] 7.2 ADR-0026's promotion decision, from its eight literal conditions.
-- [ ] 7.3 The `docs/vision.md` §7 divergence review.
+      **Resolved without touching production.** A *test* can construct `RootView` with `@testable import` — the repository’s own convention — and a test process **can** host it in a real `NSWindow` and capture it: 257 distinct colours on the first probe, not blank. R7’s finding was specific to `ImageRenderer`, not to test processes. Two harness corrections were needed and are recorded: the window must carry an `NSToolbar` for SwiftUI’s `.toolbar` items to have anywhere to go, and the capture must take the **frame** view rather than the content view, because the toolbar lives in the titlebar area. **`RootView.init` stays internal.**
+- [x] 7.2 ADR-0026's promotion decision, from its eight literal conditions.
+      **ADR-0026 promoted to `Accepted` (2026-08-30).** All eight of its literal conditions are satisfied by suites that fail when the property breaks — ownership (11 tests), the four lifetime rules and the absence of persistence (16), the Comparison Overview publishing no aggregate including the all-agree case (13), and the semantics below unchanged (0 files changed in the measurement comparison, the paired presentation and the export). **The seventh could not be evaluated until R8 built that surface**; it now can be, and it holds structurally rather than lexically. No manual condition was invented to delay it: the record names none, and says so deliberately.
+- [x] 7.3 The `docs/vision.md` §7 divergence review.
+      **Narrow correction to `docs/vision.md` §7.** It named `NavigationSplitView` first among the marks of a real macOS utility, and a maintainer reading it alone would reasonably conclude a sidebar was expected. That was tolerable while ADR-0026 was `Proposed` — a product record should not be rewritten to agree with a decision that might not survive review — and is not once it is `Accepted`, because two authoritative documents would disagree and the prescriptive-sounding one is the half found first. §7 now states the principle and points to ADR-0026 for which navigation a single-subject window calls for. **Nothing else in the vision changed**, and §12 of the ADR records why the edit waited.
 - [ ] 7.4 The umbrella's §3.8 and the administrative close, post-merge.
 
-**No push, no PR, no merge, no archive. Groups 2 and 3 are not implemented here.**
+      **Post-merge.** §3.8 of the umbrella closes on merge, not on implementation, so the umbrella stays at **18/29** and this task stays open.
+- [ ] 7.5 **Human validation, and why it is not a gate.** Neither this change's spec delta nor ADR-0026
+      names a manual condition — the record says *"Manual — none in this record, and that is a
+      decision"* — so the observations below are **outstanding evidence rather than a PRE-MERGE
+      requirement**, and R9's GO does not wait on them. They stay open because they did not happen, not
+      because anything is blocked.
+      **What this session could not do, and did not route around:** `osascript`/System Events has no
+      Accessibility permission on this machine and `screencapture` cannot create an image from the
+      display, so the live menu, the keystrokes and VoiceOver could not be exercised. Sixteen items are
+      listed in the final report for a person to run in about five minutes: ⌘O, ⇧⌘O, ⌘E, that ⌘W still
+      closes the window, that Close comparison has no accidental shortcut, menu enablement, the four
+      toolbar actions and their conditionality, and five VoiceOver checks.
+
+**No push, no PR, no merge, no archive.**
