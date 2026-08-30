@@ -30,8 +30,10 @@ need to answer questions like:
 5. **Two audiences, one analysis.** Every result has a **plain-language summary** and a
    **technical view** (metrics, methodology, thresholds, raw data, engine version).
 6. **Local and non-destructive.** All processing is on-device; originals are never altered.
-7. **Native macOS.** A real macOS utility (NavigationSplitView, Table, inspector, toolbar,
-   menus, Quick Look, keyboard, VoiceOver) — not a scaled-up iPhone UI.
+7. **Native macOS.** A real macOS utility — toolbar, menus, keyboard shortcuts, VoiceOver, Quick Look,
+   and whatever navigation the window's own subject calls for — not a scaled-up iPhone UI. *Which*
+   navigation is an architectural decision rather than a principle: a sidebar navigates a collection, and
+   a window with one subject and no history has none to navigate (ADR-0026).
 8. **Honest about uncertainty.** When the signal cannot support a claim, the app says
    "inconclusive" rather than guessing.
 
