@@ -112,12 +112,38 @@ The four defects 0.1 found, and the measure behind them.
       Below.
 ## 6. Group 2 — macOS interaction and accessibility — NOT IMPLEMENTED HERE
 
-- [ ] 6.1 `Commands`, and the plumbing that lets them reach the flow without moving the lifecycle. **The
+- [x] 6.1 `Commands`, and the plumbing that lets them reach the flow without moving the lifecycle. **The
       application has none today** — verified.
-- [ ] 6.2 ⌘O, ⇧⌘O and ⌘E, derived from macOS convention. **Close comparison must not take ⌘W.**
-- [ ] 6.3 The toolbar migration and the final placement of Choose, Compare and Close.
-- [ ] 6.4 Section navigation under the keyboard.
-- [ ] 6.5 The full VoiceOver pass over both modes, and focus behaviour across the lifecycle.
+      `WorkspaceCommands` in the composition root, applied by the `@main` shell. The seam is a **focused *scene* value** carrying four optional closures: the Scene never learns what an `ImportFlowModel` is, never holds one, and cannot outlive one, and a scene value is per-window by construction so a command can only reach the window the reader is looking at. Two of the three alternatives were refused by the compiler rather than by preference — see §3 below.
+- [x] 6.2 ⌘O, ⇧⌘O and ⌘E, derived from macOS convention. **Close comparison must not take ⌘W.**
+      ⌘O Choose · ⇧⌘O Compare — a second *open*, so the shifted form of the same key · ⌘E Export, in the group macOS reserves for it. **⌘W untouched, and Close comparison takes no shortcut at all**: closing a comparison is not closing a window, and none of the alternatives is conventional enough to be found. **Absence is the enablement rule** — a closure is `nil` exactly where the button would not be offered, so no command is enabled for something the window cannot do.
+- [x] 6.3 The toolbar migration and the final placement of Choose, Compare and Close.
+      **Option B of three, chosen on architecture.** Choose, Compare and Close are actions on the *window's* subject, not on the section a reader is in, so they moved to the toolbar and the bottom bar is gone. (A) keeping the bar left window lifecycle inside one section's content; (C) a hybrid would have split four actions of one kind across two places. Compare and Close are **conditional rather than permanently disabled**, on the same rule the menu reads. The export did not move.
+- [x] 6.4 Section navigation under the keyboard.
+      **Audited and deliberately unchanged.** The segmented `Picker` is already keyboard-operable and announces its own selection; no gap was found, so no shortcut matrix was invented and nothing is persisted. Asserted: still `.pickerStyle(.segmented)`, still one accessibility label, `navigation.section` still read in exactly two places, and no command touches the section.
+- [x] 6.5 The full VoiceOver pass over both modes, and focus behaviour across the lifecycle.
+
+      **Audited across all ten surfaces by reading the modifiers, not by assuming.** Most were already right — one element per drawing carrying *"First file. …"*, per-row sentences in both compared tables, `.accessibilityHidden` on repeated column headings. **One real gap found and closed**: the Comparison Overview's identity rows did not say which file they belonged to, so a reader heard *"Name. clip.wav"* on a surface showing two files. **Focus was left alone** — no evidence of a problem was found, and aggressive auto-focus is the defect this phase exists to avoid.
+### Group 2's own record
+
+- [x] 6.6 **Twelve negative controls, and what caught each.** ⌘W taken by Close comparison (2 issues) ·
+      the menu given lifecycle knowledge — **refused by the compiler**, `ImportFlowModel` is not in scope
+      there; made buildable by adding the import, caught (1) · a global singleton bridge — **refused by
+      the compiler**, Swift 6 strict concurrency will not allow nonisolated global mutable state, which
+      is stronger than a test could be · a command enabled with no action (1) · *First* removed from a
+      spoken identity row (1) · waveform buckets exposed (1) · spectrum bins exposed (1) · *Files match*
+      announced (3) · a Notes count announced (1) · Compare offered twice (1) · a command reaching the
+      section (1) · the export moved into a section (10). All reverted, checksums verified.
+      **Two mutations were invalid before they were valid**, and are recorded as such rather than as
+      passing controls: one anchored on text that did not exist, and one ran against a tree an earlier
+      revert had failed to restore because the new files were still untracked. Both were redone on a
+      committed tree with real anchors.
+- [x] 6.7 **Manual interaction validation, and its exact limit.** The app builds, launches and quits
+      cleanly with the commands wired in. **The live menu and the shortcuts were not observed**:
+      `osascript` has no Accessibility permission on this machine and `screencapture` cannot create an
+      image from the display, so neither the menu's contents nor a keypress could be exercised. That is
+      a permission this session does not have and did not try to route around. **Nothing about the menu
+      is claimed from observation** — everything asserted about it is asserted from the code.
 
 ## 7. Group 3 — whole-workspace validation and architectural closure — NOT IMPLEMENTED HERE
 
