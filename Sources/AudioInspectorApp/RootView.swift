@@ -57,6 +57,51 @@ public struct RootView: View {
         .onChange(of: PrimaryInspection(flow.state)) { _, primary in
             navigation.observe(primary)
         }
+        // **What this window can be asked to do, published for the menu bar.** It sits on the whole
+        // window rather than inside the report branch, because ⌘O has to work before there is a report —
+        // and it is a *scene* value, so it belongs to the window rather than to whatever subview holds
+        // focus, which is what a window-level action needs.
+        //
+        // **Absence is the enablement rule.** A closure is `nil` exactly where the corresponding button
+        // would not be offered, so a menu item is never enabled for something the window cannot do. The
+        // rule is not restated here — it is the same expression the toolbar uses.
+        .focusedSceneValue(\.workspaceActions, workspaceActions)
+    }
+
+    /// The three file actions, or `nil` where the window cannot perform them.
+    private var workspaceActions: WorkspaceActions {
+        let model = flow
+        let choose: @MainActor @Sendable () -> Void = { Task { await model.selectAndInspect() } }
+        var compare: (@MainActor @Sendable () -> Void)?
+        if canCompare {
+            compare = { Task { await model.selectAndCompare() } }
+        }
+        var close: (@MainActor @Sendable () -> Void)?
+        if canCloseComparison {
+            close = { model.dismissComparison() }
+        }
+        return WorkspaceActions(
+            chooseAnotherFile: choose, compareAnotherFile: compare, closeComparison: close
+        )
+    }
+
+    /// A comparison needs a report to compare *against*, and one is already being inspected while a
+    /// second is loading. Both facts are the flow's own — `compare(using:)` refuses without a report, and
+    /// the control has been disabled during `loading` since it shipped.
+    private var canCompare: Bool {
+        guard case .report = flow.state else { return false }
+        if case .loading = flow.comparison { return false }
+        return true
+    }
+
+    /// There is something to close exactly when a comparison is on screen — settled or failed. A
+    /// comparison still loading is cancelled by choosing another file, not by closing one that is not
+    /// there yet.
+    private var canCloseComparison: Bool {
+        switch flow.comparison {
+        case .none, .loading: false
+        case .ready, .failed: true
+        }
     }
 
     /// The synchronous half of the drop. Decides in `AudioInspectorApp` — where `URL` belongs — and
@@ -174,34 +219,6 @@ public struct RootView: View {
         case let .available(measurement): .measurement(measurement)
         case .unavailable: .absent
         case let .failed(message): .failed(message: message)
-        }
-    }
-
-    /// The comparison's own controls, beside the existing way to pick another file.
-    ///
-    /// **No new navigation.** Comparing is an action on the report already on screen, so it is an
-    /// action next to it — not a mode of navigation, not a second window, not a separate screen. R8
-    /// made the comparison a mode of the *data* every section presents; it moved none of these controls
-    /// and added none, because none of them ever lived in the page it removed.
-    @ViewBuilder
-    private var comparisonControls: some View {
-        switch flow.comparison {
-        case .none:
-            Button(WorkspaceCopy.startComparison) {
-                Task { await flow.selectAndCompare() }
-            }
-        case .loading:
-            // Disabled rather than hidden: a control that vanishes reads as a bug, and the section
-            // itself already says in words what is happening.
-            Button(WorkspaceCopy.startComparison) {}
-                .disabled(true)
-        case .ready, .failed:
-            // A comparison on screen can be replaced by another file, or closed. Closing touches
-            // nothing about the report.
-            Button(WorkspaceCopy.startComparison) {
-                Task { await flow.selectAndCompare() }
-            }
-            Button(WorkspaceCopy.closeComparison) { flow.dismissComparison() }
         }
     }
 
@@ -331,6 +348,26 @@ public struct RootView: View {
     /// Overview its own content.
     private func reportSurface(_ presentation: InspectionPresentation) -> some View {
         reportSections(presentation)
+            // **Window actions belong to the window.** Choosing a file, comparing one against it and
+            // closing that comparison are things done to the *window's* subject, not to the section a
+            // reader happens to be in — so they sit in the toolbar, where macOS puts a window's actions
+            // and where they are reachable from every section, traversable by keyboard and named in the
+            // menu. They used to sit in a bar along the bottom, which is an inspector's idiom and put
+            // window-level lifecycle inside the report surface.
+            //
+            // **Conditional rather than disabled-and-permanent**: Compare and Close appear exactly when
+            // they can be performed, which is the same rule the menu reads.
+            .toolbar {
+                ToolbarItemGroup(placement: .automatic) {
+                    if canCompare {
+                        Button(WorkspaceCopy.startComparison) { Task { await flow.selectAndCompare() } }
+                    }
+                    if canCloseComparison {
+                        Button(WorkspaceCopy.closeComparison) { flow.dismissComparison() }
+                    }
+                    Button(WorkspaceCopy.chooseAnotherFile) { Task { await flow.selectAndInspect() } }
+                }
+            }
             .reportExportToolbar(
                 report: presentation.report,
                 signalLevelMetrics: Self.signalLevelMetricsPresentation(for: presentation.signalLevelMetrics),
@@ -408,15 +445,6 @@ public struct RootView: View {
                     ComparisonOverviewView(report: presentation.report, comparison: comparison)
                 }
             }
-            Divider()
-            HStack(spacing: 12) {
-                Spacer()
-                comparisonControls
-                Button(WorkspaceCopy.chooseAnotherFile) {
-                    Task { await flow.selectAndInspect() }
-                }
-            }
-            .padding(12)
         }
     }
 

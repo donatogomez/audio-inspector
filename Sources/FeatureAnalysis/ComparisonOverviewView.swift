@@ -99,17 +99,20 @@ public struct ComparisonOverviewView: View {
     /// *copy*, never *source* and *derived*: those name a relationship this surface cannot establish.
     private func identity(_ position: String, _ file: AudioFileReference) -> some View {
         ReportSection(position) {
-            OverviewIdentityRow(name: "Name", value: file.displayName, selectable: true)
+            // **Each row names its own file.** A heading a reader can see above a card is not a heading
+            // an assistive reader hears with each row inside it — and *"Name. clip.wav"* on a surface
+            // showing two files leaves the one thing that matters unsaid.
+            OverviewIdentityRow(position: position, name: "Name", value: file.displayName, selectable: true)
             if let ext = file.fileExtension {
-                OverviewIdentityRow(name: "Extension", value: ext)
+                OverviewIdentityRow(position: position, name: "Extension", value: ext)
             }
             if let size = file.sizeBytes {
-                OverviewIdentityRow(name: "Size", value: HumanFormat.byteCount(size))
+                OverviewIdentityRow(position: position, name: "Size", value: HumanFormat.byteCount(size))
             }
             if let modifiedAt = file.modifiedAt {
-                OverviewIdentityRow(name: "Modified", value: HumanFormat.dateTime(modifiedAt))
+                OverviewIdentityRow(position: position, name: "Modified", value: HumanFormat.dateTime(modifiedAt))
             }
-            OverviewIdentityRow(name: "Source", value: sourceDescription(file))
+            OverviewIdentityRow(position: position, name: "Source", value: sourceDescription(file))
         }
     }
 
@@ -169,6 +172,9 @@ enum ComparisonOverviewCopy {
 /// `WaveformSection`: that row carries a property's certainty state, and an identity has none — giving it
 /// a place for one would invite a later slice to fill it with an outcome.
 private struct OverviewIdentityRow: View {
+    /// Which file this row belongs to, spoken with it. Never a role — the same positional words every
+    /// other surface uses.
+    let position: String
     let name: String
     let value: String
     var selectable = false
@@ -189,6 +195,6 @@ private struct OverviewIdentityRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name). \(value)")
+        .accessibilityLabel("\(position). \(name). \(value)")
     }
 }

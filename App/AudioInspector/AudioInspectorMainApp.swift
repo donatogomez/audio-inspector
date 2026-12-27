@@ -13,5 +13,8 @@ struct AudioInspectorMainApp: App {
         WindowGroup {
             container.makeRootView()
         }
+        // The menu bar's own commands, defined by the composition root and applied here — this shell
+        // stays a shell.
+        .commands { WorkspaceCommands() }
     }
 }

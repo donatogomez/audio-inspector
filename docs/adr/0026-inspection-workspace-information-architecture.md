@@ -1,11 +1,19 @@
 # ADR-0026: The inspection workspace — one file, five sections, and a comparison that is a mode
 
-- **Status**: **Proposed.** It stays Proposed until the navigation contract is implemented against
-  production code and demonstrated by tests that fail when it is broken: the selected section reachable
-  from no target below the composition root, a new primary file returning to Overview, and a comparison
-  neither changing the section when it starts nor when it ends. Partial evidence does not promote it.
-  The manual validation of the resulting surface belongs to the redesign's **final** slice, not to this
-  record — see **Promotion conditions**.
+- **Status**: **Accepted** (2026-08-30). Promoted on the eight conditions this record set for itself
+  and on nothing else. The architecture is now implemented end to end — R1 built the five sections and
+  the selection, R2 through R7 gave each one content of its own, R8 made a comparison a *mode* of the
+  same five and removed the transitional page, and R9 finished the presentation and the macOS
+  interaction layer. Each condition is demonstrated by tests that fail when the property is broken, and
+  the last of them — **the Comparison Overview publishes no aggregate, including where every comparable
+  measurement agrees** — could not even be evaluated until R8 built that surface. It now can be, and it
+  holds structurally rather than lexically: no outcome reaches that surface at all.
+  **No manual condition was invented to delay this.** This record says *"Manual — none in this record,
+  and that is a decision"*, because its subject is structure and ownership rather than a drawing, and
+  every claim it makes is a value a test can read. The human question it names — *can someone open an
+  inspection, know where to start, and enter and leave a comparison without losing their place* — is
+  about the finished surface and belongs to R9's own validation, not to this record's promotion. The
+  evidence for each condition is in **Promotion conditions** below.
 - **Date**: 2026-08-27
 - **Deciders**: Project maintainer
 - **Related**: **ADR-0024** and **ADR-0025** (whose refusals this record inherits and **must not
@@ -207,9 +215,15 @@ that are not documents. The principle vision.md is actually stating is *be nativ
 iPhone UI*, and the native answer for a single-subject window is a **toolbar and section navigation**,
 not a sidebar over an empty collection.
 
-`docs/vision.md` is the product record and is **not edited here**. If a collection ever exists —
-persistence (ADR-0004), batch (roadmap Phase 2) — the question reopens, and a sidebar becomes the
-obvious answer rather than a borrowed one.
+`docs/vision.md` was **not edited while this record was `Proposed`**: a product record should not be
+rewritten to agree with a decision that might not survive review. On promotion it was, narrowly — §7 now
+states the principle (*native macOS idioms rather than a scaled-up iPhone UI*) and points here for which
+navigation a single-subject window calls for, instead of naming a split view among the marks of being
+native. **Two authoritative documents disagreeing is worse than either answer**, and §7 read as
+prescriptive was the half a maintainer would find first. Nothing else in the vision changed.
+
+If a collection ever exists — persistence (ADR-0004), batch (roadmap Phase 2) — the question reopens, and
+a sidebar becomes the obvious answer rather than a borrowed one.
 
 The toolbar may hold window-wide actions. **Which** actions, and where, is a slice's decision.
 
@@ -295,6 +309,16 @@ The toolbar may hold window-wide actions. **Which** actions, and where, is a sli
    agree — the case §8 refuses.
 8. **The semantics below are unchanged**: the measurement comparison, the paired presentation and the
    export produce exactly what they produce today.
+
+**Every one of the eight is satisfied, and by a suite that fails when the property is broken.**
+Ownership by `WorkspaceOwnershipTests` (11 tests, a source assertion over `Sources/` and `App/`); the
+four lifetime rules and the absence of persistence by `WorkspaceNavigationLifecycleTests` (16 tests,
+each looping over all five sections); the seventh by `ComparisonModeTests` (13 tests), whose all-agree
+gate is structural — the Comparison Overview reads each file's own reference and the copy and never a
+property, a measurement, a warning, a status or any comparison type, so nothing on it can vary with
+whether the two files agree; and the eighth by the measurement comparison's, the paired presentation's
+and the export's own suites, over owners this redesign changed by zero files. Three negative controls
+were seen to fail and reverted for the lifetime rules alone (39 issues), and four more for the seventh.
 
 **Manual — none in this record, and that is a decision.** ADR-0025 required two human checks because its
 subject was a *drawing*, where a property could be true in arithmetic and invisible on screen. This
