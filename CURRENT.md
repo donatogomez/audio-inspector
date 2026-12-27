@@ -62,12 +62,8 @@ to R9's human pass.** What *was* rendered — the Comparison Overview in four st
 at three window sizes — found a defect no test had: at the 640 pt reading measure the outcome column was
 clipped mid-word, and a reason a reader cannot finish is not a stated reason.
 
-**ADR states.** **ADR-0024 and ADR-0025 `Accepted`.** **ADR-0026 stays `Proposed`** — but its position
-changed materially: its eighth promotion condition was a vocabulary sweep over a Comparison Overview that
-did not exist, and now it does and the sweep ran. All eight of its conditions have live coverage, and the
-record states *"Manual — none in this record, and that is a decision."* **Promoting it is a decision that
-has not been taken**, and it belongs with the umbrella's closure task 5.3 — where the finding that §7 is
-unreachable as written is also waiting. **ADR-0016 and ADR-0017 stay `Proposed`.**
+**ADR states.** **ADR-0024, ADR-0025 and ADR-0026 `Accepted`** (ADR-0026 on 2026-08-30, on its eight
+conditions). **ADR-0016 and ADR-0017 stay `Proposed`.**
 
 **Inherited debt, untouched.** `add-two-file-technical-comparison` is still open at **52/58** and
 `add-static-spectrogram-visualization` at **73/89**, its remaining tasks the manual validation battery
@@ -75,8 +71,6 @@ deferred by product decision. The VoiceOver traversal gap shared with ADR-0015 i
 fixed or worsened.
 
 **Open questions.**
-- **ADR-0026's status** (umbrella 5.3), now with all eight conditions covered and the §7 finding as an
-  input. R9's human pass is the natural moment to decide it.
 - At the 720 × 480 minimum the compared grid runs past the window and scrolls horizontally inside its
   section — the closed decision R8 was given. **R9 owns whether that is the final answer.**
 
